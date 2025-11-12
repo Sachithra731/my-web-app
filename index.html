@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Dental Care Controller</title>
+<style>
+  * { box-sizing: border-box; }
+  body { 
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+    margin: 0; 
+    padding: 12px; 
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #fff;
+    min-height: 100vh;
+  }
+  .container { max-width: 600px; margin: 0 auto; }
+  .card { 
+    background: rgba(255,255,255,0.95); 
+    border-radius: 16px; 
+    padding: 16px; 
+    box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+    margin-bottom: 16px;
+    color: #1a202c;
+  }
+  .header {
+    text-align: center;
+    margin-bottom: 20px;
+    color: #fff;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  }
+  .header h1 { margin: 0 0 8px 0; font-size: 24px; }
+  .header p { margin: 0; opacity: 0.9; font-size: 14px; }
+  
+  .status-badge {
+    display: inline-block;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 12px;
+  }
+  .status-connected { background: #10b981; color: white; }
+  .status-disconnected { background: #ef4444; color: white; }
+  .status-connecting { background: #f59e0b; color: white; }
+  
+  .input-group {
+    margin-bottom: 12px;
+  }
+  .input-group label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 6px;
+    font-size: 14px;
+    color: #374151;
+  }
+  .input-group input {
+    width: 100%;
+    padding: 12px;
+    border: 2px solid #e5e7eb;
+    border-radius: 8px;
+    font-size: 16px;
+    transition: border-color 0.3s;
+  }
+  .input-group input:focus {
+    outline: none;
+    border-color: #667eea;
+  }
+  
+  .btn {
+    width: 100%;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #fff;
+    padding: 14px;
+    border: none;
+    border-radius: 12px;
+    font-weight: 600;
+    font-size: 16px;
+    cursor: pointer;
+    transition: transform 0.2s, opacity 0.3s;
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  
+  .btn-secondary {
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    box-shadow: 0 4px 12px rgba(245, 87, 108, 0.4);
+    margin-top: 8px;
+  }
+  
+  .stream-container {
+    position: relative;
+    width: 100%;
+    padding-top: 75%; /* 4:3 aspect ratio */
+    background: #000;
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 12px;
+  }
+  .stream-container img, .stream-container canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  .stream-placeholder {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    color: #9ca3af;
+  }
+  
+  .result-card {
+    background: linear-gradient(135deg, #667eea15 0%, #764ba215 100%);
+    border-radius: 12px;
+    padding: 16px;
+    margin-top: 12px;
+  }
+  .result-label {
+    font-size: 24px;
+    font-weight: 700;
+    color: #667eea;
+    margin-bottom: 8px;
+  }
+  .result-confidence {
+    font-size: 18px;
+    color: #374151;
+    margin-bottom: 12px;
+  }
+  .confidence-bar {
+    width: 100%;
+    height: 8px;
+    background: #e5e7eb;
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .confidence-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #10b981, #667eea);
+    transition: width 0.5s ease;
+  }
+  
+  .probs-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    font-size: 12px;
+  }
+  .prob-item {
+    background: white;
+    padding: 8px;
+    border-radius: 8px;
+    border-left: 3px solid #667eea;
+  }
+  .prob-label { font-weight: 600; color: #374151; }
+  .prob-value { color: #6b7280; margin-top: 4px; }
+  
+  .status-text {
+    text-align: center;
+    padding: 12px;
+    font-size: 14px;
+    color: #6b7280;
+    font-style: italic;
+  }
+  
+  .settings-toggle {
+    text-align: center;
+    margin-top: 12px;
+    color: #667eea;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+  .loading { animation: pulse 1.5s infinite; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <h1>🦷 Dental Care System</h1>
+    <p>AI-Powered Oral Disease Detection</p>
+  </div>
+
+  <!-- Configuration Card -->
+  <div class="card" id="configCard">
+    <div id="connectionStatus" class="status-badge status-disconnected">⚫ Not Connected</div>
+    
+    <div class="input-group">
+      <label>ESP32-CAM IP Address</label>
+      <input type="text" id="esp32Ip" placeholder="e.g., 192.168.1.100" value="192.168.1.100">
+    </div>
+    
+    <div class="input-group">
+      <label>FastAPI Server IP Address</label>
+      <input type="text" id="serverIp" placeholder="e.g., 192.168.1.101" value="192.168.1.101">
+    </div>
+    
+    <div class="input-group">
+      <label>FastAPI Server Port</label>
+      <input type="text" id="serverPort" placeholder="e.g., 8000" value="8000">
+    </div>
+    
+    <button class="btn" id="connectBtn">Connect</button>
+    <button class="btn btn-secondary" id="testBtn" style="display:none;">Test Connection</button>
+  </div>
+
+  <!-- Stream Card -->
+  <div class="card" id="streamCard" style="display:none;">
+    <h3 style="margin-top:0;">📹 Live Stream</h3>
+    <div class="stream-container">
+      <img id="streamImg" style="display:none;" alt="Live stream">
+      <canvas id="streamCanvas" style="display:none;"></canvas>
+      <div class="stream-placeholder" id="streamPlaceholder">
+        <div style="font-size: 48px; margin-bottom: 8px;">📷</div>
+        <div>Waiting for stream...</div>
+      </div>
+    </div>
+    <div class="status-text" id="streamStatus">Idle</div>
+  </div>
+
+  <!-- Capture Card -->
+  <div class="card" id="captureCard" style="display:none;">
+    <h3 style="margin-top:0;">🔬 Diagnosis</h3>
+    <button class="btn" id="captureBtn">📸 Capture & Analyze</button>
+    
+    <div id="resultSection" style="display:none;">
+      <div class="result-card">
+        <div class="result-label" id="resultLabel">—</div>
+        <div class="result-confidence">
+          Confidence: <strong id="resultConf">0</strong>%
+        </div>
+        <div class="confidence-bar">
+          <div class="confidence-fill" id="confBar" style="width:0%"></div>
+        </div>
+        
+        <details>
+          <summary style="cursor:pointer; font-weight:600; margin-bottom:12px;">
+            View All Probabilities
+          </summary>
+          <div class="probs-grid" id="probsGrid"></div>
+        </details>
+      </div>
+    </div>
+    
+    <div class="status-text" id="captureStatus">Ready to capture</div>
+  </div>
+</div>
+
+<script>
+let esp32BaseUrl = '';
+let fastapiBaseUrl = '';
+let isConnected = false;
+let streamInterval = null;
+
+// Elements
+const configCard = document.getElementById('configCard');
+const streamCard = document.getElementById('streamCard');
+const captureCard = document.getElementById('captureCard');
+const connectBtn = document.getElementById('connectBtn');
+const testBtn = document.getElementById('testBtn');
+const captureBtn = document.getElementById('captureBtn');
+const connectionStatus = document.getElementById('connectionStatus');
+const streamImg = document.getElementById('streamImg');
+const streamCanvas = document.getElementById('streamCanvas');
+const streamPlaceholder = document.getElementById('streamPlaceholder');
+const streamStatus = document.getElementById('streamStatus');
+const captureStatus = document.getElementById('captureStatus');
+const resultSection = document.getElementById('resultSection');
+const resultLabel = document.getElementById('resultLabel');
+const resultConf = document.getElementById('resultConf');
+const confBar = document.getElementById('confBar');
+const probsGrid = document.getElementById('probsGrid');
+
+// Load saved IPs
+window.addEventListener('load', () => {
+  const savedEsp = localStorage.getItem('esp32Ip');
+  const savedServer = localStorage.getItem('serverIp');
+  const savedPort = localStorage.getItem('serverPort');
+  
+  if (savedEsp) document.getElementById('esp32Ip').value = savedEsp;
+  if (savedServer) document.getElementById('serverIp').value = savedServer;
+  if (savedPort) document.getElementById('serverPort').value = savedPort;
+});
+
+// Connect button
+connectBtn.addEventListener('click', async () => {
+  const esp32Ip = document.getElementById('esp32Ip').value.trim();
+  const serverIp = document.getElementById('serverIp').value.trim();
+  const serverPort = document.getElementById('serverPort').value.trim();
+  
+  if (!esp32Ip || !serverIp || !serverPort) {
+    alert('Please fill in all fields');
+    return;
+  }
+  
+  // Save to localStorage
+  localStorage.setItem('esp32Ip', esp32Ip);
+  localStorage.setItem('serverIp', serverIp);
+  localStorage.setItem('serverPort', serverPort);
+  
+  esp32BaseUrl = `http://${esp32Ip}`;
+  fastapiBaseUrl = `http://${serverIp}:${serverPort}`;
+  
+  // Update UI
+  connectionStatus.textContent = '🟡 Connecting...';
+  connectionStatus.className = 'status-badge status-connecting';
+  connectBtn.disabled = true;
+  
+  // Test connections
+  try {
+    // Test ESP32
+    const espTest = await fetch(`${esp32BaseUrl}/capture`, { 
+      method: 'GET',
+      cache: 'no-store'
+    });
+    
+    if (!espTest.ok) throw new Error('ESP32 not responding');
+    
+    // Test FastAPI
+    const serverTest = await fetch(`${fastapiBaseUrl}/`, { 
+      method: 'GET' 
+    }).catch(() => {
+      // If root fails, that's ok - server might not have root endpoint
+      return { ok: true };
+    });
+    
+    // Success
+    isConnected = true;
+    connectionStatus.textContent = '🟢 Connected';
+    connectionStatus.className = 'status-badge status-connected';
+    
+    streamCard.style.display = 'block';
+    captureCard.style.display = 'block';
+    testBtn.style.display = 'block';
+    
+    startStream();
+    
+  } catch (err) {
+    console.error('Connection error:', err);
+    connectionStatus.textContent = '🔴 Connection Failed';
+    connectionStatus.className = 'status-badge status-disconnected';
+    alert(`Connection failed: ${err.message}\n\nPlease check:\n1. Device IPs are correct\n2. All devices are on same WiFi\n3. ESP32 and server are running`);
+  } finally {
+    connectBtn.disabled = false;
+  }
+});
+
+// Test button
+testBtn.addEventListener('click', async () => {
+  testBtn.disabled = true;
+  testBtn.textContent = 'Testing...';
+  
+  try {
+    const resp = await fetch(`${esp32BaseUrl}/capture`, { cache: 'no-store' });
+    if (resp.ok) {
+      alert('✅ Connection test successful!');
+    } else {
+      alert('⚠️ Connection test failed. Please reconnect.');
+    }
+  } catch (err) {
+    alert('❌ Connection error: ' + err.message);
+  } finally {
+    testBtn.disabled = false;
+    testBtn.textContent = 'Test Connection';
+  }
+});
+
+// Stream using polling (compatible with Android WebView)
+function startStream() {
+  streamStatus.textContent = 'Loading stream...';
+  
+  // Use polling instead of direct MJPEG stream (better Android compatibility)
+  let frameCount = 0;
+  streamInterval = setInterval(async () => {
+    try {
+      const response = await fetch(`${esp32BaseUrl}/jpg?t=${Date.now()}`, {
+        cache: 'no-store'
+      });
+      
+      if (!response.ok) throw new Error('Stream fetch failed');
+      
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      
+      streamImg.onload = () => {
+        URL.revokeObjectURL(url);
+        frameCount++;
+        streamStatus.textContent = `Streaming... (${frameCount} frames)`;
+      };
+      
+      streamImg.src = url;
+      streamImg.style.display = 'block';
+      streamPlaceholder.style.display = 'none';
+      
+    } catch (err) {
+      console.error('Stream error:', err);
+      streamStatus.textContent = 'Stream interrupted. Retrying...';
+    }
+  }, 500); // Update every 500ms (2 FPS - good for mobile)
+}
+
+function stopStream() {
+  if (streamInterval) {
+    clearInterval(streamInterval);
+    streamInterval = null;
+  }
+}
+
+// Capture and predict
+captureBtn.addEventListener('click', async () => {
+  captureBtn.disabled = true;
+  captureBtn.textContent = '⏳ Processing...';
+  captureStatus.textContent = 'Capturing frame...';
+  resultSection.style.display = 'none';
+  
+  try {
+    // Stop stream temporarily for capture
+    stopStream();
+    
+    // Capture frame
+    const captureResp = await fetch(`${esp32BaseUrl}/capture?t=${Date.now()}`, {
+      cache: 'no-store'
+    });
+    
+    if (!captureResp.ok) throw new Error('Capture failed');
+    
+    const blob = await captureResp.blob();
+    captureStatus.textContent = 'Sending to AI model...';
+    
+    // Send to FastAPI
+    const formData = new FormData();
+    formData.append('file', blob, 'capture.jpg');
+    
+    const predictResp = await fetch(`${fastapiBaseUrl}/predict`, {
+      method: 'POST',
+      body: formData
+    });
+    
+    if (!predictResp.ok) throw new Error('Prediction failed');
+    
+    const result = await predictResp.json();
+    
+    // Display results
+    resultLabel.textContent = result.label;
+    resultConf.textContent = result.confidence;
+    confBar.style.width = result.confidence + '%';
+    
+    // Display all probabilities
+    probsGrid.innerHTML = '';
+    Object.entries(result.probs).forEach(([label, prob]) => {
+      const item = document.createElement('div');
+      item.className = 'prob-item';
+      item.innerHTML = `
+        <div class="prob-label">${label}</div>
+        <div class="prob-value">${prob}%</div>
+      `;
+      probsGrid.appendChild(item);
+    });
+    
+    resultSection.style.display = 'block';
+    captureStatus.textContent = '✅ Analysis complete!';
+    
+    // Resume stream after 2 seconds
+    setTimeout(() => {
+      startStream();
+    }, 2000);
+    
+  } catch (err) {
+    console.error('Capture error:', err);
+    captureStatus.textContent = '❌ Error: ' + err.message;
+    alert('Analysis failed. Please check connections and try again.');
+    
+    // Resume stream
+    setTimeout(() => {
+      startStream();
+    }, 1000);
+  } finally {
+    captureBtn.disabled = false;
+    captureBtn.textContent = '📸 Capture & Analyze';
+  }
+});
+
+// Cleanup on page unload
+window.addEventListener('beforeunload', () => {
+  stopStream();
+});
+</script>
+
+</body>
+</html>
